@@ -105,12 +105,14 @@ jobs:
           obj = None
           if p and os.path.isfile(p):
               txt = open(p, encoding="utf-8", errors="replace").read()
-              for line in reversed(txt.splitlines()):
-                  line = line.strip()
-                  if line.startswith("{") and line.endswith("}"):
+              try:
+                  obj = json.loads(txt)
+              except ValueError:
+                  # run_growth_ci.py 输出缩进 JSON，取最后一段完整对象
+                  start = txt.rfind("{")
+                  if start >= 0:
                       try:
-                          obj = json.loads(line)
-                          break
+                          obj = json.JSONDecoder().raw_decode(txt[start:])[0]
                       except ValueError:
                           pass
           if not isinstance(obj, dict):
