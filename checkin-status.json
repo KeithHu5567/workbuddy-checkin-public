@@ -1,8 +1,13 @@
 {
-  "ok": false,
-  "result": "NO_RESULT",
-  "report": "本次未产生签到结果，请查看 Actions 运行日志",
-  "run_id": "52686943442",
-  "run_url": "https://github.com/KeithHu5567/workbuddy-checkin-public/actions/runs/52686943442",
-  "updated_at": "2026-12-30T05:28:44+00:00"
+  "ok": true,
+  "result": "ALREADY",
+  "report": "今日已签过（今日 +100，连续 67 天，累计 6700 积分）",
+  "needs_attention": false,
+  "credits_gained": 0,
+  "streak_days": 67,
+  "total_credits": 6700,
+  "remaining_credits": 3053.78,
+  "run_id": "52687079128",
+  "run_url": "https://github.com/KeithHu5567/workbuddy-checkin-public/actions/runs/52687079128",
+  "updated_at": "2026-12-30T05:29:47+00:00"
 }
