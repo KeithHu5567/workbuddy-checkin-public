@@ -1,13 +1,13 @@
 {
   "ok": true,
-  "result": "ALREADY",
-  "report": "今日已签过（今日 +100，连续 67 天，累计 6700 积分）",
+  "result": "CLAIMED",
+  "report": "成功领取 100 积分（连续 68 天，累计 6800 积分）；领旅行礼物 +5 积分；派 Buddy 去职场的朋友演播厅（1 小时后回）（能量 3，连签 9 天，余额 3034.78 积分，本次 +共 5 积分）",
   "needs_attention": false,
-  "credits_gained": 0,
-  "streak_days": 67,
-  "total_credits": 6700,
-  "remaining_credits": 3042.37,
-  "run_id": "52689388531",
-  "run_url": "https://github.com/KeithHu5567/workbuddy-checkin-public/actions/runs/52689388531",
-  "updated_at": "2026-12-30T05:47:28+00:00"
+  "credits_gained": 105,
+  "streak_days": 68,
+  "total_credits": 6800,
+  "remaining_credits": 3034.78,
+  "run_id": "52787788511",
+  "run_url": "https://github.com/KeithHu5567/workbuddy-checkin-public/actions/runs/52787788511",
+  "updated_at": "2026-12-30T16:07:03+00:00"
 }
