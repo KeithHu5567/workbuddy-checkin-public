@@ -29,7 +29,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  # 2026-12-30 | 改动原因：需把脱敏签到结果写入 checkin-status.json 供 WorkBuddy 手机端定时任务读取 | 实现的功能：给工作流最小 contents 写权限 | 注意事项：仅写状态文件，不触碰任何凭据
+  contents: write
 
 jobs:
   checkin:
@@ -83,11 +84,64 @@ jobs:
             ARGS="--check-only"
           fi
           set +e
-          python scripts/run_growth_ci.py $ARGS
-          rc=$?
+          python scripts/run_growth_ci.py $ARGS | tee "$RUNNER_TEMP/checkin_status_raw.json"
+          rc=${PIPESTATUS[0]}
           set -e
           echo "growth_exit_code=$rc" >> "$GITHUB_OUTPUT"
           exit $rc
+
+      # 2026-12-30 | 改动原因：Actions 日志匿名不可读，需公开脱敏状态供 WorkBuddy 手机端定时任务读取 | 实现的功能：把白名单战报写入 checkin-status.json，并让仓库保持活跃避免 60 天无提交暂停定时任务 | 注意事项：仅提交脱敏结论字段，不写入任何凭据；GITHUB_TOKEN 仅本仓库 contents 写权限且不会触发递归运行
+      - name: 发布脱敏签到状态（供 WorkBuddy 手机端定时任务读取）
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RAW_STATUS: ${{ runner.temp }}/checkin_status_raw.json
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import base64, datetime, json, os, urllib.request
+          p = os.environ.get("RAW_STATUS", "")
+          obj = None
+          if p and os.path.isfile(p):
+              txt = open(p, encoding="utf-8", errors="replace").read()
+              for line in reversed(txt.splitlines()):
+                  line = line.strip()
+                  if line.startswith("{") and line.endswith("}"):
+                      try:
+                          obj = json.loads(line)
+                          break
+                      except ValueError:
+                          pass
+          if not isinstance(obj, dict):
+              obj = {"ok": False, "result": "NO_RESULT", "report": "本次未产生签到结果，请查看 Actions 运行日志"}
+          keep = ("ok", "result", "report", "needs_attention", "credits_gained",
+                  "streak_days", "total_credits", "remaining_credits", "energy", "today_checked_in", "daily_credit")
+          data = {k: obj[k] for k in keep if k in obj}
+          data["run_id"] = os.environ.get("RUN_ID", "")
+          data["run_url"] = os.environ.get("RUN_URL", "")
+          data["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+          api = "https://api.github.com/repos/${{ github.repository }}/contents/checkin-status.json"
+          token = os.environ.get("GH_TOKEN", "")
+          def req(method, payload=None):
+              body = json.dumps(payload).encode("utf-8") if payload is not None else None
+              r = urllib.request.Request(api, data=body, method=method, headers={
+                  "Authorization": "Bearer " + token,
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "workbuddy-checkin-status",
+              })
+              return json.loads(urllib.request.urlopen(r, timeout=20).read().decode("utf-8"))
+          sha = ""
+          try:
+              sha = req("GET").get("sha", "")
+          except Exception:
+              pass
+          payload = {"message": "chore: update workbuddy checkin status", "content": base64.b64encode(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")}
+          if sha:
+              payload["sha"] = sha
+          req("PUT", payload)
+          print("已发布脱敏状态：checkin-status.json")
+          PY
 
       - name: 失败时终止任务（触发 GitHub 失败通知）
         if: steps.growth.outcome != 'success'
